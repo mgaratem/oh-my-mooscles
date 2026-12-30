@@ -103,6 +103,39 @@ private fun pesasDe(s: Sesion, region: String): List<Pesa> {
     }
 }
 
+/** Registra la pesa en la cuenta y devuelve la firma que la pesa exige para aceptar su clave. */
+suspend fun registrarPesa(s: Sesion, a: Anuncio, did: String?, token: String, clave: String): Credencial = withContext(Dispatchers.IO) {
+    val region = regionDe(s)
+    val solicitud = JSONObject(mapOf("mac" to a.mac, "model" to a.modelo, "token" to token)).apply { if (did != null) put("did", did) }
+    val asignado = pedir(s, region, "/device/bltapplydid", solicitud.toString()).getString("did")
+    val r = pedir(s, region, "/v2/device/ble_standard_bind", datosDeRegistro(asignado, a.mac, token, clave))
+    val base64Url = Base64.getUrlDecoder()
+    Credencial(asignado, base64Url.decode(r.getString("cloud_sign")), r.getLong("utc"), base64Url.decode(r.getString("cloud_cert")))
+}
+
+fun datosDeRegistro(did: String, mac: String, token: String, clave: String): String {
+    fun propiedad(nombre: String, valor: String) = JSONObject(mapOf("type" to "prop", "key" to nombre, "value" to valor))
+    return JSONObject(mapOf("did" to did, "token" to token, "beacon_key" to clave))
+        .put("props", JSONArray(listOf(propiedad("bind_key", clave), propiedad("smac", mac))))
+        .toString()
+}
+
+/** Región con más dispositivos de la cuenta. Una cuenta sin dispositivos usa la de América. */
+private suspend fun regionDe(s: Sesion): String = coroutineScope {
+    REGIONES.map { region ->
+        async(Dispatchers.IO) {
+            region to try {
+                pedir(s, region, "/v2/homeroom/gethome", """{"fg": true, "limit": 300, "app_ver": 7}""").optJSONArray("homelist").objetos()
+                    .sumOf { casa -> (casa.optJSONArray("dids")?.length() ?: 0) + casa.optJSONArray("roomlist").objetos().sumOf { it.optJSONArray("dids")?.length() ?: 0 } }
+            } catch (_: IOException) {
+                0
+            } catch (_: JSONException) {
+                0
+            }
+        }
+    }.awaitAll().filter { it.second > 0 }.maxByOrNull { it.second }?.first ?: "us"
+}
+
 private fun JSONArray?.objetos(): List<JSONObject> = if (this == null) emptyList() else List(length()) { getJSONObject(it) }
 
 private fun pedir(s: Sesion, region: String, ruta: String, datos: String): JSONObject {

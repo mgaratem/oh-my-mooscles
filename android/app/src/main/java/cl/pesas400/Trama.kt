@@ -79,18 +79,32 @@ fun interpretar(d: ByteArray, mac: ByteArray, clave: ByteArray): Trama {
 
 /** AES-128-CCM con nonce de 12 bytes, tag de 4 y dato asociado 0x11. Devuelve null si el tag no coincide. */
 private fun descifrarCcm(cifrado: ByteArray, tag: ByteArray, nonce: ByteArray, clave: ByteArray): ByteArray? {
-    val aes = Cipher.getInstance("AES/ECB/NoPadding").apply { init(Cipher.ENCRYPT_MODE, SecretKeySpec(clave, "AES")) }
-    fun largo(n: Int) = byteArrayOf((n shr 16).toByte(), (n shr 8).toByte(), n.toByte())
-    fun contador(n: Int) = aes.doFinal(byteArrayOf(0x02) + nonce + largo(n))
-    fun rellenar(b: ByteArray) = b.copyOf((b.size + 15) / 16 * 16)
+    val claro = flujoCcm(cifrado, nonce, clave)
+    return if (tagCcm(claro, nonce, clave, byteArrayOf(0x11)).contentEquals(tag)) claro else null
+}
 
-    val claro = ByteArray(cifrado.size) { (cifrado[it].toInt() xor contador(it / 16 + 1)[it % 16].toInt()).toByte() }
-    val datos = byteArrayOf(0x4A) + nonce + largo(claro.size) + rellenar(byteArrayOf(0, 1, 0x11)) + rellenar(claro)
+/** AES-128-CCM con nonce de 12 bytes. Devuelve el texto cifrado seguido del tag de 4 bytes. */
+fun cifrarCcm(claro: ByteArray, nonce: ByteArray, clave: ByteArray, asociado: ByteArray): ByteArray =
+    flujoCcm(claro, nonce, clave) + tagCcm(claro, nonce, clave, asociado)
+
+private fun aes(clave: ByteArray) = Cipher.getInstance("AES/ECB/NoPadding").apply { init(Cipher.ENCRYPT_MODE, SecretKeySpec(clave, "AES")) }
+
+private fun largo(n: Int) = byteArrayOf((n shr 16).toByte(), (n shr 8).toByte(), n.toByte())
+
+private fun flujoCcm(datos: ByteArray, nonce: ByteArray, clave: ByteArray): ByteArray {
+    val aes = aes(clave)
+    fun contador(n: Int) = aes.doFinal(byteArrayOf(0x02) + nonce + largo(n))
+    return ByteArray(datos.size) { (datos[it].toInt() xor contador(it / 16 + 1)[it % 16].toInt()).toByte() }
+}
+
+private fun tagCcm(claro: ByteArray, nonce: ByteArray, clave: ByteArray, asociado: ByteArray): ByteArray {
+    val aes = aes(clave)
+    fun rellenar(b: ByteArray) = b.copyOf((b.size + 15) / 16 * 16)
+    val datos = byteArrayOf(0x4A) + nonce + largo(claro.size) + rellenar(byteArrayOf(0, asociado.size.toByte()) + asociado) + rellenar(claro)
     var mac = ByteArray(16)
     for (o in datos.indices step 16) {
         mac = aes.doFinal(ByteArray(16) { (mac[it].toInt() xor datos[o + it].toInt()).toByte() })
     }
-    val s0 = contador(0)
-    val esperado = ByteArray(4) { (mac[it].toInt() xor s0[it].toInt()).toByte() }
-    return if (esperado.contentEquals(tag)) claro else null
+    val s0 = aes.doFinal(byteArrayOf(0x02) + nonce + largo(0))
+    return ByteArray(4) { (mac[it].toInt() xor s0[it].toInt()).toByte() }
 }

@@ -1,8 +1,20 @@
 package cl.pesas400
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -16,8 +28,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import java.io.IOException
 import kotlinx.coroutines.Job
@@ -27,7 +48,9 @@ import org.json.JSONException
 private sealed interface Paso {
     data class Inicio(val problema: String? = null) : Paso
     data class Esperando(val pagina: String?) : Paso
-    data object Buscando : Paso
+    data object BuscandoEnCuenta : Paso
+    data object BuscandoNueva : Paso
+    data object Vinculando : Paso
     data class Elegir(val pesas: List<Pesa>) : Paso
     data object Manual : Paso
 }
@@ -36,31 +59,56 @@ private sealed interface Paso {
 fun PantallaPesa(actual: Pesa?, alConectar: (Pesa) -> Unit, alVolver: () -> Unit) {
     var paso by remember { mutableStateOf<Paso>(Paso.Inicio()) }
     var tarea by remember { mutableStateOf<Job?>(null) }
+    var sesionPrevia by remember { mutableStateOf<Sesion?>(null) }
     val alcance = rememberCoroutineScope()
     val navegador = LocalUriHandler.current
+    val contexto = LocalContext.current
 
-    fun entrar() {
+    suspend fun iniciarSesion(): Sesion? {
         paso = Paso.Esperando(null)
+        val acceso = iniciarAcceso()
+        paso = Paso.Esperando(acceso.pagina)
+        navegador.openUri(acceso.pagina)
+        return esperarSesion(acceso)
+    }
+
+    suspend fun buscarEnCuenta(sesion: Sesion): Paso {
+        paso = Paso.BuscandoEnCuenta
+        val pesas = buscarPesas(sesion)
+        return if (pesas.isEmpty()) Paso.Inicio(
+            "Esta cuenta no tiene una pesa S400 o S400 Pro vinculada. Si tu S400 es nueva, elige «Mi pesa es nueva»."
+        ) else Paso.Elegir(pesas)
+    }
+
+    suspend fun vincularNueva(sesion: Sesion): Paso {
+        paso = Paso.BuscandoNueva
+        return try {
+            alConectar(vincularPesaNueva(contexto, sesion) { paso = Paso.Vinculando })
+            Paso.Inicio()
+        } catch (e: FallaAlVincular) {
+            // Un nuevo intento usa la misma sesión, salvo que Xiaomi la haya rechazado.
+            sesionPrevia = if (e is SinAutorizacion) null else sesion
+            Paso.Inicio(e.message)
+        }
+    }
+
+    fun conectar(nueva: Boolean) {
         tarea = alcance.launch {
             paso = try {
-                val acceso = iniciarAcceso()
-                paso = Paso.Esperando(acceso.pagina)
-                navegador.openUri(acceso.pagina)
-                val sesion = esperarSesion(acceso)
+                val sesion = (if (nueva) sesionPrevia else null) ?: iniciarSesion()
                 if (sesion == null) Paso.Inicio("El plazo para iniciar sesión terminó. Inténtalo de nuevo.")
-                else {
-                    paso = Paso.Buscando
-                    val pesas = buscarPesas(sesion)
-                    if (pesas.isEmpty()) Paso.Inicio(
-                        "Esta cuenta no tiene una pesa S400 o S400 Pro vinculada. Vincúlala en Xiaomi Home y vuelve a intentarlo."
-                    ) else Paso.Elegir(pesas)
-                }
+                else if (nueva) vincularNueva(sesion) else buscarEnCuenta(sesion)
             } catch (_: IOException) {
                 Paso.Inicio("No se pudo completar la conexión con Xiaomi. Revisa tu internet e inténtalo de nuevo.")
             } catch (_: JSONException) {
                 Paso.Inicio("Xiaomi respondió algo inesperado. Inténtalo de nuevo o ingresa la clave a mano.")
             }
         }
+    }
+
+    val pedirPermisos = rememberLauncherForActivityResult(RequestMultiplePermissions()) { permisos ->
+        if (permisos.values.all { it }) conectar(nueva = true)
+        else paso = Paso.Inicio("Para vincular la pesa, permite el acceso a dispositivos cercanos en los ajustes del teléfono.")
     }
 
     fun cancelar() {
@@ -74,27 +122,30 @@ fun PantallaPesa(actual: Pesa?, alConectar: (Pesa) -> Unit, alVolver: () -> Unit
             is Paso.Inicio -> {
                 if (p.problema != null) Aviso("No se conectó la pesa", p.problema)
                 if (actual != null) Aviso("Pesa conectada", "${actual.nombre}, ${actual.mac}")
-                Caja {
-                    Text("Conecta tu Xiaomi S400", style = MaterialTheme.typography.titleLarge)
-                    Detalle("La pesa cifra sus mediciones. La clave para leerlas está en la cuenta de Xiaomi con la que la vinculaste.")
-                    Detalle("1. Vincula la pesa en la app Xiaomi Home, si aún no lo haces.")
-                    Detalle("2. Inicia sesión en la página de Xiaomi que se abrirá en tu navegador.")
-                    Detalle("3. Vuelve aquí y elige tu pesa.")
-                    Nota("También reconoce la S400 Pro, aún sin probar con una pesa real.")
-                }
-                BotonPrincipal("Iniciar sesión en Xiaomi", ::entrar, Modifier.fillMaxWidth())
-                Nota("Tu contraseña se escribe solo en la página de Xiaomi. La clave de la pesa se guarda en este teléfono y la sesión no se guarda.")
-                TextButton(onClick = { paso = Paso.Manual }) { Text("Ya tengo la clave") }
+                Ilustracion("Vamos a conectar tu pesa", "Necesito tu cuenta de Xiaomi solo esta vez.", buscando = false)
+                BotonPrincipal(
+                    "Mi pesa es nueva",
+                    { pedirPermisos.launch(arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)) },
+                    Modifier.fillMaxWidth(),
+                )
+                BotonSecundario("Ya la usé con otra app", { conectar(nueva = false) }, Modifier.fillMaxWidth())
+                TextButton(onClick = { paso = Paso.Manual }, Modifier.align(Alignment.CenterHorizontally)) { Text("Ya tengo la clave") }
             }
             is Paso.Esperando -> {
                 EnCurso("Esperando a Xiaomi", "Inicia sesión en la página que se abrió en tu navegador. Cuando termines, vuelve a esta app.")
                 if (p.pagina != null) BotonPrincipal("Abrir la página de nuevo", { navegador.openUri(p.pagina) }, Modifier.fillMaxWidth())
                 BotonSecundario("Cancelar", ::cancelar, Modifier.fillMaxWidth())
+                Nota("Tu contraseña se escribe solo en la página de Xiaomi. La clave de la pesa se guarda en este teléfono y la sesión no se guarda.")
             }
-            Paso.Buscando -> {
-                EnCurso("Buscando tu pesa", "Revisando los dispositivos de tu cuenta.")
+            Paso.BuscandoEnCuenta -> {
+                Ilustracion("Buscando tu pesa", "Revisando los dispositivos de tu cuenta.", buscando = true)
                 BotonSecundario("Cancelar", ::cancelar, Modifier.fillMaxWidth())
             }
+            Paso.BuscandoNueva -> {
+                Ilustracion("Buscando tu pesa", "Súbete un momento para despertarla y bájate. Deja el teléfono cerca.", buscando = true)
+                BotonSecundario("Cancelar", ::cancelar, Modifier.fillMaxWidth())
+            }
+            Paso.Vinculando -> Ilustracion("Vinculando tu pesa", "Tarda unos segundos. Deja el teléfono cerca y esta pantalla abierta.", buscando = true)
             is Paso.Elegir -> {
                 Text("Elige tu pesa", style = MaterialTheme.typography.titleLarge)
                 p.pesas.forEach { pesa ->
@@ -107,6 +158,49 @@ fun PantallaPesa(actual: Pesa?, alConectar: (Pesa) -> Unit, alVolver: () -> Unit
             }
             Paso.Manual -> ClaveManual(alConectar, ::cancelar)
         }
+    }
+}
+
+@Composable
+private fun Ilustracion(titulo: String, detalle: String, buscando: Boolean) = Column(
+    Modifier.fillMaxWidth().padding(bottom = 16.dp),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(10.dp),
+) {
+    DibujoPesa(buscando, Modifier.fillMaxWidth().height(if (buscando) 330.dp else 270.dp))
+    Text(titulo, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+    Text(detalle, color = TextoSuave, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+}
+
+/** Pesa vista desde arriba. Mientras busca, emite ondas que se alejan. */
+@Composable
+private fun DibujoPesa(buscando: Boolean, modifier: Modifier) {
+    val avance = if (buscando) rememberInfiniteTransition().animateFloat(0f, 1f, infiniteRepeatable(tween(2400, easing = LinearEasing))) else null
+    Canvas(modifier) {
+        val lado = size.minDimension * if (buscando) 0.46f else 0.72f
+        if (avance != null) repeat(3) { i ->
+            val fase = (avance.value + i / 3f) % 1f
+            drawCircle(Lavanda.copy(alpha = 0.7f * (1 - fase)), size.minDimension * (0.3f + 0.2f * fase), style = Stroke(3.dp.toPx()))
+        }
+        fun punto(x: Float, y: Float) = Offset(center.x + (x - 0.5f) * lado, center.y + (y - 0.5f) * lado)
+        val esquina = CornerRadius(lado * 0.17f)
+        drawRoundRect(Brush.linearGradient(listOf(Color.White, Color(0xFFE9E7F2)), punto(0f, 0f), punto(1f, 1f)), punto(0f, 0f), Size(lado, lado), esquina)
+        drawRoundRect(Color(0xFFC9C5D8), punto(0f, 0f), Size(lado, lado), esquina, style = Stroke(lado * 0.012f))
+        for (x in listOf(0.2f, 0.8f)) for (y in listOf(0.2f, 0.8f)) {
+            drawCircle(Color(0xFF9E99B3), lado * 0.098f, punto(x + 0.004f, y + 0.008f))
+            drawCircle(Brush.linearGradient(listOf(Color(0xFFDEDBE8), Color(0xFFBDB8CD)), punto(x - 0.07f, y - 0.07f), punto(x + 0.07f, y + 0.07f)), lado * 0.098f, punto(x, y))
+        }
+        // La pantalla muestra 0.0, como la pesa recién encendida.
+        val trazo = lado * 0.013f
+        fun segmento(x1: Float, y1: Float, x2: Float, y2: Float) = drawLine(Primario, punto(x1, y1), punto(x2, y2), trazo, StrokeCap.Round)
+        for (x in listOf(0.432f, 0.522f)) {
+            for (y in listOf(0.107f, 0.187f)) segmento(x + 0.012f, y, x + 0.034f, y)
+            for (lateral in listOf(x, x + 0.046f)) {
+                segmento(lateral, 0.118f, lateral, 0.138f)
+                segmento(lateral, 0.156f, lateral, 0.176f)
+            }
+        }
+        drawCircle(Primario, trazo * 0.7f, punto(0.5f, 0.187f))
     }
 }
 

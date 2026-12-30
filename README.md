@@ -1,6 +1,6 @@
 # Oh My Mooscles!
 
-App Android que recibe por Bluetooth las mediciones de [pesas Xiaomi compatibles](#pesas-compatibles) y muestra el progreso muscular a partir del peso, las medidas corporales y la fuerza. Los datos se guardan en el teléfono. La app usa internet solo para obtener la clave de la pesa desde la cuenta de Xiaomi.
+App Android que recibe por Bluetooth las mediciones de [pesas Xiaomi compatibles](#pesas-compatibles) y muestra el progreso muscular a partir del peso, las medidas corporales y la fuerza. Los datos se guardan en el teléfono. La app usa internet solo para vincular la pesa u obtener su clave con la cuenta de Xiaomi.
 
 ![Progreso, gimnasio, historial y recepción de una medición, con datos de ejemplo](docs/capturas.png)
 
@@ -14,7 +14,8 @@ App Android que recibe por Bluetooth las mediciones de [pesas Xiaomi compatibles
 
 ## Requisitos
 
-- Pesa compatible, vinculada a una cuenta de Xiaomi en la app Xiaomi Home.
+- Pesa compatible.
+- Cuenta de Xiaomi, que se usa solo al conectar la pesa.
 - Teléfono con Android 12 o superior.
 
 ### Pesas compatibles
@@ -36,13 +37,14 @@ La app está en fase beta.
 
 ## Conexión de la pesa
 
-La pesa cifra sus datos y la clave para leerlos está en la cuenta de Xiaomi. La app la obtiene así:
+La pesa cifra sus datos con una clave que se crea al vincularla a una cuenta de Xiaomi. Después de crear el perfil, elige una opción:
 
-1. Después de crear el perfil, toca **Iniciar sesión en Xiaomi**. Se abre la página de Xiaomi en el navegador.
-2. Inicia sesión y vuelve a la app.
-3. Elige tu pesa.
+- **Mi pesa es nueva:** la app vincula la S400 a tu cuenta y guarda la clave. Inicia sesión en la página de Xiaomi, vuelve a la app y súbete un momento a la pesa para despertarla. Esta opción está sin probar con una pesa real.
+- **Ya la usé con otra app:** la app busca la clave de una S400 o S400 Pro ya vinculada. Inicia sesión en la página de Xiaomi, vuelve a la app y elige tu pesa.
 
-La contraseña se escribe solo en la página de Xiaomi. La app usa la sesión para buscar la pesa y no la guarda. La clave queda en el almacenamiento privado de la app.
+Una S400 que perteneció a otra persona se restablece manteniendo presionado durante 7 segundos el botón que está bajo la tapa de las pilas. El procedimiento borra los datos guardados en la pesa y su vínculo anterior, según el [soporte de Xiaomi](https://www.mi.com/global/support/faq/details/KA-235577/).
+
+La contraseña se escribe solo en la página de Xiaomi. La app usa la sesión para conectar la pesa y no la guarda. La clave queda en el almacenamiento privado de la app. Al vincular una pesa nueva, Xiaomi recibe su dirección MAC y su clave, igual que con Xiaomi Home.
 
 La opción **Ya tengo la clave** permite ingresar la dirección MAC y la clave Bluetooth a mano. Ambas se obtienen también con [Xiaomi Cloud Tokens Extractor](https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor).
 
@@ -109,6 +111,7 @@ La app es un proyecto personal y no reemplaza una evaluación de salud.
 
 - **Código:** [MIT](LICENSE).
 - **Conexión con la cuenta de Xiaomi:** basada en [Xiaomi Cloud Tokens Extractor](https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor), licencia MIT.
+- **Vinculación de la pesa:** basada en [Xiaomi S400 Local](https://github.com/kbpk/xiaomi-s400-homeassistant), licencia MIT.
 - **Meme:** el ícono y la pantalla de inicio usan el personaje de "My mooscles are getting bigger", con modificaciones. El personaje y la imagen original pertenecen a sus autores, y la licencia MIT de este proyecto no los cubre.
 
 Los avisos de las demás bibliotecas y tipografías están en [`licencias/`](licencias/README.md). El proyecto no está afiliado a Xiaomi ni a los autores del meme.
