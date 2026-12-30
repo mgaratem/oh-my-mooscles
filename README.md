@@ -14,8 +14,19 @@ App Android que recibe por Bluetooth las mediciones de la pesa Xiaomi Body Compo
 
 ## Requisitos
 
-- Pesa Xiaomi S400 vinculada a una cuenta de Xiaomi en la app Xiaomi Home.
+- Pesa compatible, vinculada a una cuenta de Xiaomi en la app Xiaomi Home.
 - Teléfono con Android 12 o superior.
+
+### Pesas compatibles
+
+| Pesa | Modelo | Estado |
+|---|---|---|
+| Xiaomi Body Composition Scale S400 | MJTZC01YM | Compatible |
+| Xiaomi Body Composition Scale S400 | MJTZC03YM | Pendiente |
+| Xiaomi Smart Scale S200 | MJTZC02YM | Pendiente |
+| Xiaomi Body Composition Scale 4 Pro | MJTZC05YM | Pendiente |
+
+La S400 existe con dos códigos de modelo.
 
 ## Instalación
 
