@@ -36,7 +36,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -47,7 +46,7 @@ import org.json.JSONException
 
 private sealed interface Paso {
     data class Inicio(val problema: String? = null) : Paso
-    data class Esperando(val pagina: String?) : Paso
+    data class Esperando(val abierta: Boolean, val nueva: Boolean) : Paso
     data object BuscandoEnCuenta : Paso
     data object BuscandoNueva : Paso
     data object Vinculando : Paso
@@ -61,15 +60,14 @@ fun PantallaPesa(actual: Pesa?, alConectar: (Pesa) -> Unit, alVolver: () -> Unit
     var tarea by remember { mutableStateOf<Job?>(null) }
     var sesionPrevia by remember { mutableStateOf<Sesion?>(null) }
     val alcance = rememberCoroutineScope()
-    val navegador = LocalUriHandler.current
     val contexto = LocalContext.current
 
-    suspend fun iniciarSesion(): Sesion? {
-        paso = Paso.Esperando(null)
+    suspend fun iniciarSesion(nueva: Boolean): Sesion? {
+        paso = Paso.Esperando(abierta = false, nueva)
         val acceso = iniciarAcceso()
-        paso = Paso.Esperando(acceso.pagina)
-        navegador.openUri(acceso.pagina)
-        return esperarSesion(acceso)
+        paso = Paso.Esperando(abierta = true, nueva)
+        abrirPagina(contexto, acceso.pagina)
+        return esperarSesion(acceso).also { cerrarPagina(contexto) }
     }
 
     suspend fun buscarEnCuenta(sesion: Sesion): Paso {
@@ -93,10 +91,11 @@ fun PantallaPesa(actual: Pesa?, alConectar: (Pesa) -> Unit, alVolver: () -> Unit
     }
 
     fun conectar(nueva: Boolean) {
+        tarea?.cancel()
         tarea = alcance.launch {
             paso = try {
-                val sesion = (if (nueva) sesionPrevia else null) ?: iniciarSesion()
-                if (sesion == null) Paso.Inicio("El plazo para iniciar sesión terminó. Inténtalo de nuevo.")
+                val sesion = (if (nueva) sesionPrevia else null) ?: iniciarSesion(nueva)
+                if (sesion == null) Paso.Inicio("El plazo de 5 minutos para iniciar sesión terminó. Inténtalo de nuevo.")
                 else if (nueva) vincularNueva(sesion) else buscarEnCuenta(sesion)
             } catch (_: IOException) {
                 Paso.Inicio("No se pudo completar la conexión con Xiaomi. Revisa tu internet e inténtalo de nuevo.")
@@ -132,8 +131,9 @@ fun PantallaPesa(actual: Pesa?, alConectar: (Pesa) -> Unit, alVolver: () -> Unit
                 TextButton(onClick = { paso = Paso.Manual }, Modifier.align(Alignment.CenterHorizontally)) { Text("Ya tengo la clave") }
             }
             is Paso.Esperando -> {
-                EnCurso("Esperando a Xiaomi", "Inicia sesión en la página que se abrió en tu navegador. Cuando termines, vuelve a esta app.")
-                if (p.pagina != null) BotonPrincipal("Abrir la página de nuevo", { navegador.openUri(p.pagina) }, Modifier.fillMaxWidth())
+                MantenerConexion()
+                EnCurso("Esperando a Xiaomi", "Inicia sesión en la página que se abrió en tu navegador y vuelve a esta app. Xiaomi da 5 minutos: si dice que el código caducó, abre una página nueva.")
+                if (p.abierta) BotonPrincipal("Abrir una página nueva", { conectar(p.nueva) }, Modifier.fillMaxWidth())
                 BotonSecundario("Cancelar", ::cancelar, Modifier.fillMaxWidth())
                 Nota("Tu contraseña se escribe solo en la página de Xiaomi. La clave de la pesa se guarda en este teléfono y la sesión no se guarda.")
             }

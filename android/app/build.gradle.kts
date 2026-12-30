@@ -12,8 +12,8 @@ android {
         applicationId = "cl.pesas400"
         minSdk = 31
         targetSdk = 37
-        versionCode = 6
-        versionName = "0.4-beta"
+        versionCode = 8
+        versionName = "0.4.1-beta"
     }
     buildTypes {
         release {

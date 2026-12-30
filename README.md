@@ -15,7 +15,7 @@ App Android que recibe por Bluetooth las mediciones de [pesas Xiaomi compatibles
 ## Requisitos
 
 - Pesa compatible.
-- Cuenta de Xiaomi, que se usa solo al conectar la pesa.
+- Cuenta de Xiaomi, que se usa solo al conectar la pesa. La pesa tiene que quedar vinculada a esa cuenta: lo hace esta app si la pesa es nueva, o Xiaomi Home si ya la usabas.
 - Teléfono con Android 12 o superior.
 
 ### Pesas compatibles
@@ -37,10 +37,12 @@ La app está en fase beta.
 
 ## Conexión de la pesa
 
-La pesa cifra sus datos con una clave que se crea al vincularla a una cuenta de Xiaomi. Después de crear el perfil, elige una opción:
+La pesa cifra sus datos con una clave que se crea al vincularla a una cuenta de Xiaomi. Sin ese vínculo la app no puede leer las mediciones. Después de crear el perfil, elige una opción:
 
-- **Mi pesa es nueva:** la app vincula la S400 a tu cuenta y guarda la clave. Inicia sesión en la página de Xiaomi, vuelve a la app y súbete un momento a la pesa para despertarla. Esta opción está sin probar con una pesa real.
-- **Ya la usé con otra app:** la app busca la clave de una S400 o S400 Pro ya vinculada. Inicia sesión en la página de Xiaomi, vuelve a la app y elige tu pesa.
+- **Mi pesa es nueva:** la app vincula la S400 a tu cuenta y guarda la clave. Inicia sesión en la página de Xiaomi y súbete un momento a la pesa para despertarla. Esta opción está sin probar con una pesa real.
+- **Ya la usé con otra app:** la app busca la clave de una S400 o S400 Pro ya vinculada. Antes de elegirla, la pesa debe aparecer en Xiaomi Home con la misma cuenta. Inicia sesión en la página de Xiaomi y elige tu pesa.
+
+Xiaomi da 5 minutos para iniciar sesión. Al terminar, la app vuelve a mostrarse; si la página sigue abierta, ciérrala. Si aparece "Código QR caducado", toca **Abrir una página nueva** en la app.
 
 Una S400 que perteneció a otra persona se restablece manteniendo presionado durante 7 segundos el botón que está bajo la tapa de las pilas. El procedimiento borra los datos guardados en la pesa y su vínculo anterior, según el [soporte de Xiaomi](https://www.mi.com/global/support/faq/details/KA-235577/).
 
