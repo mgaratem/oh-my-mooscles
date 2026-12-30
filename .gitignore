@@ -1,0 +1,15 @@
+# Clave y MAC de la pesa, y APK que las contiene
+config.json
+*.apk
+*.aab
+
+# Datos personales y herramientas de terceros
+listas/
+extractor/
+
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+.DS_Store
