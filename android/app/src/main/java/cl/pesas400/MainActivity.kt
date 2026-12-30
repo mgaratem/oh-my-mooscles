@@ -25,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -44,7 +45,13 @@ class MainActivity : ComponentActivity() {
         val barra = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(barra, barra)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        setContent { Tema { App() } }
+        setContent {
+            Tema {
+                var portada by rememberSaveable { mutableStateOf(true) }
+                App()
+                if (portada) Portada { portada = false }
+            }
+        }
     }
 }
 
