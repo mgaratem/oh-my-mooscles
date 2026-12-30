@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -34,6 +35,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
@@ -78,6 +80,7 @@ fun Portada(alTerminar: () -> Unit) {
                         },
                     contentScale = ContentScale.FillWidth,
                 )
+                Cinta(Modifier.align(Alignment.TopEnd))
             }
             Column(
                 Modifier.fillMaxWidth().height(238.dp).background(Fondo).padding(top = 30.dp),
@@ -92,9 +95,22 @@ fun Portada(alTerminar: () -> Unit) {
                     trackColor = Color.White.copy(alpha = 0.2f),
                     drawStopIndicator = {},
                 )
+                Text("Desarrollado por mgaratem", color = TextoTenue, style = MaterialTheme.typography.labelLarge)
             }
         }
     }
+}
+
+/** Cinta de la esquina con el número de versión, por ejemplo "BETA 0.3". Aparece en las versiones terminadas en "-beta". */
+@Composable
+private fun Cinta(modifier: Modifier) {
+    val contexto = LocalContext.current
+    val version = remember { contexto.packageManager.getPackageInfo(contexto.packageName, 0).versionName.orEmpty() }
+    if (!version.endsWith("-beta")) return
+    Box(
+        modifier.offset(x = 62.dp, y = 48.dp).rotate(45f).requiredWidth(230.dp).background(Durazno).padding(vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) { Titulo("BETA ${version.removeSuffix("-beta")}", 16.dp, Fondo) }
 }
 
 /** El tamaño depende del ancho de la pantalla, para que el título quepa en una línea. */

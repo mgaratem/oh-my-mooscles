@@ -28,7 +28,9 @@ App Android que recibe por Bluetooth las mediciones de la pesa Xiaomi Body Compo
 
 ## Instalación
 
-1. En el teléfono, descarga `OhMyMooscles.apk` desde la [última versión](https://github.com/mgaratem/oh-my-mooscles/releases/latest).
+La app está en fase beta.
+
+1. En el teléfono, abre la [lista de versiones](https://github.com/mgaratem/oh-my-mooscles/releases) y descarga `OhMyMooscles.apk` de la más reciente.
 2. Abre el archivo y permite la instalación desde el navegador cuando Android lo pida.
 3. Abre la app, crea tu perfil y conecta la pesa.
 
