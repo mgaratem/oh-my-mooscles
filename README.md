@@ -1,6 +1,6 @@
 # Oh My Mooscles!
 
-App Android que recibe por Bluetooth las mediciones de la pesa Xiaomi Body Composition Scale S400 y muestra el progreso muscular a partir del peso, las medidas corporales y la fuerza. Los datos se guardan en el teléfono. La app usa internet solo para obtener la clave de la pesa desde la cuenta de Xiaomi.
+App Android que recibe por Bluetooth las mediciones de [pesas Xiaomi compatibles](#pesas-compatibles) y muestra el progreso muscular a partir del peso, las medidas corporales y la fuerza. Los datos se guardan en el teléfono. La app usa internet solo para obtener la clave de la pesa desde la cuenta de Xiaomi.
 
 ![Progreso, gimnasio, historial y recepción de una medición, con datos de ejemplo](docs/capturas.png)
 
