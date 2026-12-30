@@ -22,11 +22,9 @@ App Android que recibe por Bluetooth las mediciones de la pesa Xiaomi Body Compo
 | Pesa | Modelo | Estado |
 |---|---|---|
 | Xiaomi Body Composition Scale S400 | MJTZC01YM | Compatible |
-| Xiaomi Body Composition Scale S400 | MJTZC03YM | Pendiente |
+| Mijia Body Composition Scale S400 Pro | MJTZC03YM | Pendiente |
 | Xiaomi Smart Scale S200 | MJTZC02YM | Pendiente |
 | Xiaomi Body Composition Scale 4 Pro | MJTZC05YM | Pendiente |
-
-La S400 existe con dos códigos de modelo.
 
 ## Instalación
 
