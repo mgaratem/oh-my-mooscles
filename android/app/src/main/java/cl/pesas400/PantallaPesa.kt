@@ -52,7 +52,7 @@ fun PantallaPesa(actual: Pesa?, alConectar: (Pesa) -> Unit, alVolver: () -> Unit
                     paso = Paso.Buscando
                     val pesas = buscarPesas(sesion)
                     if (pesas.isEmpty()) Paso.Inicio(
-                        "Esta cuenta no tiene una pesa S400 vinculada. Vincúlala en Xiaomi Home y vuelve a intentarlo."
+                        "Esta cuenta no tiene una pesa S400 o S400 Pro vinculada. Vincúlala en Xiaomi Home y vuelve a intentarlo."
                     ) else Paso.Elegir(pesas)
                 }
             } catch (_: IOException) {
@@ -80,6 +80,7 @@ fun PantallaPesa(actual: Pesa?, alConectar: (Pesa) -> Unit, alVolver: () -> Unit
                     Detalle("1. Vincula la pesa en la app Xiaomi Home, si aún no lo haces.")
                     Detalle("2. Inicia sesión en la página de Xiaomi que se abrirá en tu navegador.")
                     Detalle("3. Vuelve aquí y elige tu pesa.")
+                    Nota("También reconoce la S400 Pro, aún sin probar con una pesa real.")
                 }
                 BotonPrincipal("Iniciar sesión en Xiaomi", ::entrar, Modifier.fillMaxWidth())
                 Nota("Tu contraseña se escribe solo en la página de Xiaomi. La clave de la pesa se guarda en este teléfono y la sesión no se guarda.")

@@ -5,6 +5,10 @@ import javax.crypto.spec.SecretKeySpec
 
 // Formato de trama: https://github.com/Bluetooth-Devices/xiaomi-ble
 private val IDS_S400 = setOf(0x30D9, 0x3BD5, 0x48CF, 0x4FC2)
+private val IDS_S400_PRO = setOf(0x4B05, 0x78BD)
+
+/** Valor con que la S400 Pro indica que la trama no trae peso. La S400 envía 0. */
+private const val SIN_PESO = 0x7FF
 
 /** Pesa conectada: [clave] descifra los anuncios que envía desde [mac]. */
 data class Pesa(val nombre: String, val mac: String, val clave: String)
@@ -35,7 +39,7 @@ fun hexABytes(hex: String): ByteArray =
 
 fun interpretar(d: ByteArray, mac: ByteArray, clave: ByteArray): Trama {
     fun u8(b: ByteArray, i: Int) = b[i].toInt() and 0xFF
-    if (d.size < 5 || (u8(d, 2) or (u8(d, 3) shl 8)) !in IDS_S400) return Trama.OtroDispositivo
+    if (d.size < 5 || (u8(d, 2) or (u8(d, 3) shl 8)) !in IDS_S400 + IDS_S400_PRO) return Trama.OtroDispositivo
 
     val control = u8(d, 0) or (u8(d, 1) shl 8)
     val cifrada = control and 0x08 != 0
@@ -59,7 +63,7 @@ fun interpretar(d: ByteArray, mac: ByteArray, clave: ByteArray): Trama {
 
     fun u32(o: Int) = (0..3).fold(0L) { a, k -> a or (u8(p, o + k).toLong() shl (8 * k)) }
     val v = u32(4)
-    val peso = (v and 0x7FF).toInt()
+    val peso = (v and 0x7FF).toInt().let { if (it == SIN_PESO) 0 else it }
     val pulso = (v shr 11 and 0x7F).toInt()
     val impedancia = (v shr 18).toInt()
     if (peso == 0 && pulso == 0 && impedancia == 0) return Trama.SinMedicion

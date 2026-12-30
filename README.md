@@ -22,7 +22,7 @@ App Android que recibe por Bluetooth las mediciones de la pesa Xiaomi Body Compo
 | Pesa | Modelo | Estado |
 |---|---|---|
 | Xiaomi Body Composition Scale S400 | MJTZC01YM | Compatible |
-| Mijia Body Composition Scale S400 Pro | MJTZC03YM | Pendiente |
+| Mijia Body Composition Scale S400 Pro | MJTZC03YM | Sin probar |
 | Xiaomi Smart Scale S200 | MJTZC02YM | Pendiente |
 | Xiaomi Body Composition Scale 4 Pro | MJTZC05YM | Pendiente |
 
@@ -81,7 +81,7 @@ cd android
 
 ### Lector de escritorio (macOS)
 
-`lector.swift` muestra las mediciones en la terminal de un Mac. Toma la MAC y la clave de `config.json`, un archivo que Git ignora:
+`lector.swift` muestra las mediciones de una S400 (MJTZC01YM) en la terminal de un Mac. Toma la MAC y la clave de `config.json`, un archivo que Git ignora:
 
 ```bash
 cp config.example.json config.json

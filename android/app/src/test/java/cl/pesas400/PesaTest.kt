@@ -31,6 +31,16 @@ class PesaTest {
         assertEquals(497.6, l.impedanciaOhm!!, 0.0)
     }
 
+    @Test fun `lee la segunda impedancia de la S400 Pro sin tomar el relleno como peso`() {
+        val l = leer(
+            hexABytes("4859054b12a3bc6db82994e10dd162d0340000005e55f7e5"),
+            hexABytes("D0:7B:6F:F6:BE:EF"), hexABytes("5b3c8a1e9d2f47c6b0a4e8d1c7f29a63"),
+        )
+        assertNull(l.pesoKg)
+        assertNull(l.pulso)
+        assertEquals(498.0, l.impedanciaOhm!!, 0.0)
+    }
+
     @Test fun `con calcetines solo hay peso`() {
         val l = leer(hexABytes("4859d53b71530438b5894b242c209908da000000479ecda3"), macB, claveB)
         assertEquals(74.7, l.pesoKg!!, 0.0)
@@ -43,6 +53,7 @@ class PesaTest {
         assertEquals(Trama.ClaveIncorrecta, interpretar(trama1, macA, claveB))
         assertEquals(Trama.OtroDispositivo, interpretar(hexABytes("4859010203"), macA, claveA))
         assertEquals(Trama.OtroDispositivo, interpretar(ByteArray(0), macA, claveA))
+        assertEquals(Trama.SinMedicion, interpretar(hexABytes("1059bd7801"), macA, claveA))
     }
 
     @Test fun `une las dos tramas en un registro y descarta repetidas`() {
