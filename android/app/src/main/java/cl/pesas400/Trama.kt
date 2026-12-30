@@ -6,6 +6,16 @@ import javax.crypto.spec.SecretKeySpec
 // Formato de trama: https://github.com/Bluetooth-Devices/xiaomi-ble
 private val IDS_S400 = setOf(0x30D9, 0x3BD5, 0x48CF, 0x4FC2)
 
+/** Pesa conectada: [clave] descifra los anuncios que envía desde [mac]. */
+data class Pesa(val nombre: String, val mac: String, val clave: String)
+
+fun macValida(t: String) = Regex("([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}").matches(t.trim())
+
+fun claveValida(t: String) = Regex("[0-9A-Fa-f]{32}").matches(t.trim())
+
+fun crearPesa(nombre: String, mac: String, clave: String): Pesa? =
+    if (macValida(mac) && claveValida(clave)) Pesa(nombre.ifBlank { "Xiaomi S400" }, mac.trim().uppercase(), clave.trim().lowercase()) else null
+
 data class Lectura(
     val pesoKg: Double?,
     val pulso: Int?,

@@ -69,6 +69,7 @@ fun PantallaProgreso(
     gimnasio: Gimnasio,
     perfil: Perfil,
     estado: String,
+    faltaPesa: Boolean,
     faltaPermiso: Boolean,
     alPedirPermiso: () -> Unit,
     alConfirmar: (Registro) -> Unit,
@@ -84,6 +85,7 @@ fun PantallaProgreso(
             Box(Modifier.size(8.dp).background(Lavanda, CircleShape))
             Text(estado, color = TextoSuave, style = MaterialTheme.typography.bodyMedium)
         }
+        if (faltaPesa) BotonPrincipal("Conectar pesa", { alAbrir(Pantalla.PESA) }, Modifier.fillMaxWidth())
         if (faltaPermiso) BotonPrincipal("Dar permiso", alPedirPermiso)
 
         val toca = tocaMedirse(medidas, ahora())
@@ -564,7 +566,7 @@ private fun SelectorNacimiento(fecha: LocalDate?, alElegir: (LocalDate) -> Unit)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun PantallaPerfil(inicial: Perfil?, alGuardar: (Perfil) -> Unit) {
+fun PantallaPerfil(inicial: Perfil?, pesa: Pesa?, alConectarPesa: () -> Unit, alGuardar: (Perfil) -> Unit) {
     var sexo by remember { mutableStateOf(inicial?.sexo) }
     var nacimiento by remember { mutableStateOf(inicial?.nacimiento) }
     var estatura by remember { mutableStateOf(inicial?.estaturaCm?.let { num(it) }.orEmpty()) }
@@ -605,5 +607,10 @@ fun PantallaPerfil(inicial: Perfil?, alGuardar: (Perfil) -> Unit) {
             Modifier.fillMaxWidth(),
             activo = sexo != null && nacimiento != null && cm != null && meta != null,
         )
+        if (inicial != null) Caja {
+            Text("Tu pesa", style = MaterialTheme.typography.titleMedium)
+            Text(pesa?.nombre ?: "Sin conectar", color = TextoSuave, style = MaterialTheme.typography.bodyMedium)
+            BotonSecundario(if (pesa == null) "Conectar pesa" else "Cambiar pesa", alConectarPesa, Modifier.fillMaxWidth())
+        }
     }
 }

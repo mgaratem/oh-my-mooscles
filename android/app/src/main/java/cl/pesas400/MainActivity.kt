@@ -35,7 +35,7 @@ import kotlinx.coroutines.delay
 
 enum class Pantalla(val pestana: String? = null) {
     PROGRESO("Progreso"), GIMNASIO("Gimnasio"), HISTORIAL("Historial"), DETALLE("Detalle"), PERFIL("Perfil"),
-    MEDIDAS, EJERCICIO, EDITAR_EJERCICIO
+    MEDIDAS, EJERCICIO, EDITAR_EJERCICIO, PESA
 }
 
 class MainActivity : ComponentActivity() {
@@ -53,6 +53,7 @@ private fun App() {
     val contexto = LocalContext.current
     val datos = remember { Datos(contexto) }
     var perfil by remember { mutableStateOf(datos.leerPerfil()) }
+    var pesa by remember { mutableStateOf(datos.leerPesa()) }
     var historial by remember { mutableStateOf(datos.leerHistorial()) }
     var medidas by remember { mutableStateOf(datos.leerMedidas()) }
     var gimnasio by remember { mutableStateOf(Gimnasio(datos.leerEjercicios(), datos.leerSeries())) }
@@ -83,9 +84,11 @@ private fun App() {
         guardar(historial.filter { it != r })
     }
 
-    val escaner = remember {
+    val escaner = remember(pesa) {
+        val conectada = pesa ?: return@remember null
         Escaner(
             contexto,
+            conectada,
             alRecibir = { trama ->
                 when (trama) {
                     is Trama.Medicion -> {
@@ -106,7 +109,7 @@ private fun App() {
                             estado = "Pesa detectada"
                         }
                     }
-                    Trama.ClaveIncorrecta -> estado = "La clave de la pesa no coincide"
+                    Trama.ClaveIncorrecta -> estado = "La clave de la pesa no coincide. Conéctala de nuevo en Perfil."
                     else -> if (estado == "Buscando la pesa…") estado = "Pesa detectada. Súbete sin zapatos ni calcetines y espera el aviso de medición completa."
                 }
             },
@@ -114,17 +117,18 @@ private fun App() {
         )
     }
 
-    LaunchedEffect(perfil != null) {
-        if (perfil != null && !permitido) pedirPermiso.launch(Manifest.permission.BLUETOOTH_SCAN)
+    LaunchedEffect(perfil != null && pesa != null) {
+        if (perfil != null && pesa != null && !permitido) pedirPermiso.launch(Manifest.permission.BLUETOOTH_SCAN)
     }
-    LifecycleResumeEffect(permitido) {
-        if (permitido) {
+    LifecycleResumeEffect(permitido, escaner) {
+        if (escaner == null) estado = "Falta conectar tu pesa"
+        else if (permitido) {
             if (escaner.encendido) {
                 estado = "Buscando la pesa…"
                 escaner.iniciar()
             } else estado = "Enciende el Bluetooth y vuelve a abrir la app"
         } else estado = "Falta el permiso de dispositivos cercanos"
-        onPauseOrDispose { if (permitido) escaner.detener() }
+        onPauseOrDispose { if (permitido) escaner?.detener() }
     }
 
     fun guardarMedidas(lista: List<Medidas>) {
@@ -146,6 +150,7 @@ private fun App() {
         pantalla = when (pantalla) {
             Pantalla.EJERCICIO -> Pantalla.GIMNASIO
             Pantalla.EDITAR_EJERCICIO -> if (ejercicio == null) Pantalla.GIMNASIO else Pantalla.EJERCICIO
+            Pantalla.PESA -> Pantalla.PERFIL
             else -> Pantalla.PROGRESO
         }
     }
@@ -166,9 +171,10 @@ private fun App() {
     ) { margen ->
         Column(Modifier.padding(margen).consumeWindowInsets(margen).padding(horizontal = 20.dp)) {
             if (actual == null) {
-                PantallaPerfil(null) {
+                PantallaPerfil(null, pesa, alConectarPesa = {}) {
                     datos.guardarPerfil(it)
                     perfil = it
+                    if (pesa == null) pantalla = Pantalla.PESA
                 }
                 return@Column
             }
@@ -182,7 +188,8 @@ private fun App() {
                     gimnasio = gimnasio,
                     perfil = actual,
                     estado = estado,
-                    faltaPermiso = !permitido,
+                    faltaPesa = pesa == null,
+                    faltaPermiso = pesa != null && !permitido,
                     alPedirPermiso = { pedirPermiso.launch(Manifest.permission.BLUETOOTH_SCAN) },
                     alConfirmar = { r -> guardar(historial.map { if (it == r) it.copy(porConfirmar = false) else it }) },
                     alDescartar = ::eliminar,
@@ -251,11 +258,20 @@ private fun App() {
                     alEliminarMedidas = { borrado -> guardarMedidas(medidas.filter { it != borrado }) },
                 )
                 Pantalla.DETALLE -> PantallaDetalle(confirmados.lastOrNull(), medidas, actual)
-                Pantalla.PERFIL -> PantallaPerfil(actual) {
+                Pantalla.PERFIL -> PantallaPerfil(actual, pesa, alConectarPesa = { pantalla = Pantalla.PESA }) {
                     datos.guardarPerfil(it)
                     perfil = it
                     volver()
                 }
+                Pantalla.PESA -> PantallaPesa(
+                    actual = pesa,
+                    alConectar = {
+                        datos.guardarPesa(it)
+                        pesa = it
+                        pantalla = Pantalla.PROGRESO
+                    },
+                    alVolver = volver,
+                )
                 Pantalla.MEDIDAS -> PantallaMedidas(
                     alGuardar = {
                         guardarMedidas(medidas + it)

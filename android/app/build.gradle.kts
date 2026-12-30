@@ -1,12 +1,7 @@
-import groovy.json.JsonSlurper
-
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
 }
-
-@Suppress("UNCHECKED_CAST")
-val pesa = JsonSlurper().parse(rootDir.resolve("../config.json")) as Map<String, String>
 
 android {
     namespace = "cl.pesas400"
@@ -19,11 +14,14 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
-        buildConfigField("String", "MAC", "\"${pesa.getValue("mac")}\"")
-        buildConfigField("String", "BINDKEY", "\"${pesa.getValue("bindkey")}\"")
+    }
+    buildTypes {
+        release {
+            // La misma firma permite actualizar entre la versión publicada y la compilada en este equipo.
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
     buildFeatures {
-        buildConfig = true
         compose = true
     }
 }

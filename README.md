@@ -1,6 +1,6 @@
 # Oh My Mooscles!
 
-App Android que recibe por Bluetooth las mediciones de la pesa Xiaomi Body Composition Scale S400 y muestra el progreso muscular a partir del peso, las medidas corporales y la fuerza. Los datos se guardan en el teléfono y la app no usa internet.
+App Android que recibe por Bluetooth las mediciones de la pesa Xiaomi Body Composition Scale S400 y muestra el progreso muscular a partir del peso, las medidas corporales y la fuerza. Los datos se guardan en el teléfono. La app usa internet solo para obtener la clave de la pesa desde la cuenta de Xiaomi.
 
 ![Progreso, gimnasio, historial y recepción de una medición, con datos de ejemplo](docs/capturas.png)
 
@@ -14,21 +14,32 @@ App Android que recibe por Bluetooth las mediciones de la pesa Xiaomi Body Compo
 
 ## Requisitos
 
-- Pesa Xiaomi S400 vinculada a una cuenta de Xiaomi.
+- Pesa Xiaomi S400 vinculada a una cuenta de Xiaomi en la app Xiaomi Home.
 - Teléfono con Android 12 o superior.
-- JDK 21 y Android SDK 37.2.
 
-## Configuración
+## Instalación
 
-La pesa cifra sus datos. Para leerlos se necesitan su dirección MAC y su clave Bluetooth (*BLE key*), que se obtienen con [Xiaomi Cloud Tokens Extractor](https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor).
+1. En el teléfono, descarga `OhMyMooscles.apk` desde la [última versión](https://github.com/mgaratem/oh-my-mooscles/releases/latest).
+2. Abre el archivo y permite la instalación desde el navegador cuando Android lo pida.
+3. Abre la app, crea tu perfil y conecta la pesa.
 
-```bash
-cp config.example.json config.json
-```
+## Conexión de la pesa
 
-Reemplaza los valores de `config.json` por los de tu pesa. Git ignora ese archivo. El APK compilado contiene la clave, por lo que solo debe compartirse con quienes usan la misma pesa.
+La pesa cifra sus datos y la clave para leerlos está en la cuenta de Xiaomi. La app la obtiene así:
+
+1. Después de crear el perfil, toca **Iniciar sesión en Xiaomi**. Se abre la página de Xiaomi en el navegador.
+2. Inicia sesión y vuelve a la app.
+3. Elige tu pesa.
+
+La contraseña se escribe solo en la página de Xiaomi. La app usa la sesión para buscar la pesa y no la guarda. La clave queda en el almacenamiento privado de la app.
+
+La opción **Ya tengo la clave** permite ingresar la dirección MAC y la clave Bluetooth a mano. Ambas se obtienen también con [Xiaomi Cloud Tokens Extractor](https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor).
+
+La conexión usa una API de Xiaomi sin documentación pública, que puede cambiar.
 
 ## Compilación
+
+Requiere JDK 21 y Android SDK 37.2.
 
 ```bash
 cd android
@@ -36,9 +47,10 @@ cd android
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-`lector.swift` lee la pesa desde un Mac y sirve para comprobar la configuración:
+`lector.swift` lee la pesa desde un Mac. Toma la MAC y la clave de `config.json`, un archivo que Git ignora:
 
 ```bash
+cp config.example.json config.json
 swift lector.swift
 ```
 
@@ -60,7 +72,9 @@ La app es un proyecto personal y no reemplaza una evaluación de salud.
 ## Créditos
 
 - Formato de las tramas Bluetooth y datos de prueba: [xiaomi-ble](https://github.com/Bluetooth-Devices/xiaomi-ble).
+- Conexión con la cuenta de Xiaomi: basada en [Xiaomi Cloud Tokens Extractor](https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor), licencia MIT.
 - Íconos: [Lucide](https://lucide.dev), licencia ISC.
+- Ícono: personaje del meme "My mooscles are getting bigger", con modificaciones. El personaje y la imagen original pertenecen a sus autores, y el proyecto no tiene relación con ellos.
 - Tipografías: Poppins y Montserrat, licencia SIL OFL 1.1.
 
 Los textos de las licencias están en [`licencias/`](licencias/). El proyecto no está afiliado a Xiaomi.

@@ -7,9 +7,10 @@ import java.time.LocalDate
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Guarda el perfil y los registros en el almacenamiento privado de la app. */
+/** Guarda el perfil, la pesa y los registros en el almacenamiento privado de la app. */
 class Datos(contexto: Context) {
     private val archivoPerfil = File(contexto.filesDir, "perfil.json")
+    private val archivoPesa = File(contexto.filesDir, "pesa.json")
     private val archivoHistorial = File(contexto.filesDir, "historial.json")
     private val archivoMedidas = File(contexto.filesDir, "medidas.json")
     private val archivoEjercicios = File(contexto.filesDir, "ejercicios.json")
@@ -36,6 +37,17 @@ class Datos(contexto: Context) {
             .put("meta", p.meta.name)
             .put("confirmarSiempre", p.confirmarSiempre)
             .toString(),
+    )
+
+    fun leerPesa(): Pesa? {
+        if (!archivoPesa.exists()) return null
+        val j = JSONObject(archivoPesa.readText())
+        return crearPesa(j.getString("nombre"), j.getString("mac"), j.getString("clave"))
+    }
+
+    fun guardarPesa(p: Pesa) = escribir(
+        archivoPesa,
+        JSONObject().put("nombre", p.nombre).put("mac", p.mac).put("clave", p.clave).toString(),
     )
 
     fun leerHistorial(): List<Registro> = leerLista(archivoHistorial) { j ->

@@ -12,16 +12,18 @@ import android.os.ParcelUuid
 @SuppressLint("MissingPermission")
 class Escaner(
     contexto: Context,
+    private val pesa: Pesa,
     private val alRecibir: (Trama) -> Unit,
     private val alFallar: (Int) -> Unit,
 ) {
     private val adaptador = contexto.getSystemService(BluetoothManager::class.java).adapter
     private val servicio = ParcelUuid.fromString("0000fe95-0000-1000-8000-00805f9b34fb")
-    private val mac = hexABytes(BuildConfig.MAC)
-    private val clave = hexABytes(BuildConfig.BINDKEY)
+    private val mac = hexABytes(pesa.mac)
+    private val clave = hexABytes(pesa.clave)
 
     private val respuesta = object : ScanCallback() {
         override fun onScanResult(tipo: Int, r: ScanResult) {
+            if (!r.device.address.equals(pesa.mac, ignoreCase = true)) return
             val datos = r.scanRecord?.getServiceData(servicio) ?: return
             val trama = interpretar(datos, mac, clave)
             if (trama != Trama.OtroDispositivo) alRecibir(trama)

@@ -290,4 +290,33 @@ class PesaTest {
         assertEquals(true, tocaMedirse(listOf(medida(28, 70.0, brazo = 27.0)), ahora))
         assertEquals(false, tocaMedirse(listOf(medida(28, 70.0, brazo = 27.0), medida(3, 70.0, brazo = 27.0), medida(1, null, brazo = 27.0)), ahora))
     }
+
+    @Test fun `firma y cifra las consultas a Xiaomi`() {
+        // Valores generados con Xiaomi-cloud-tokens-extractor a partir de un secreto inventado.
+        val secreto = "AAECAwQFBgcICQoLDA0ODw=="
+        val nonce = "AAECAwQFBgcICQoL"
+        val campos = firmar("/v2/device/blt_get_beaconkey", """{"did":"blt.3.abc","pdid":1}""", secreto, nonce)
+        assertEquals(
+            mapOf(
+                "data" to "Gjc90s2TFXqbTeCR4TCCBJR6faYniTOPMNMGAA==",
+                "rc4_hash__" to "Mk0fkNPnZj2NEdaOpUqXK74RB68vtTyMWLxuQA==",
+                "signature" to "TRU/+xUmL3aQt8wA5RdnjcdPhS4=",
+                "ssecurity" to secreto,
+                "_nonce" to nonce,
+            ),
+            campos,
+        )
+        assertEquals(
+            """{"code":0,"result":{"beaconkey":"00ff"}}""",
+            descifrar(claveDe(secreto, nonce), "Gjc61M3UDWLJDbbNt22WCoN6a/91jz+KcYZZFjH5M1IwLtzt6u/Cyw=="),
+        )
+    }
+
+    @Test fun `solo acepta una MAC y una clave completas`() {
+        val clave = "00112233445566778899AABBCCDDEEFF"
+        assertEquals(Pesa("Xiaomi S400", "AA:BB:CC:DD:EE:FF", clave.lowercase()), crearPesa("", " aa:bb:cc:dd:ee:ff ", clave))
+        assertNull(crearPesa("Pesa", "AA:BB:CC:DD:EE", clave))
+        assertNull(crearPesa("Pesa", "AA:BB:CC:DD:EE:FF", clave.dropLast(8)))
+        assertNull(crearPesa("Pesa", "AA:BB:CC:DD:EE:FF", ""))
+    }
 }

@@ -1,5 +1,6 @@
-# Clave y MAC de la pesa, y APK que las contiene
+# Clave y MAC de la pesa
 config.json
+
 *.apk
 *.aab
 
