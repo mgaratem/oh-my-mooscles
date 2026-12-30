@@ -39,15 +39,40 @@ La conexión usa una API de Xiaomi sin documentación pública, que puede cambia
 
 ## Compilación
 
-Requiere JDK 21 y Android SDK 37.2.
+Esta sección es para modificar el código. Para usar la app basta con la [instalación](#instalación) en el teléfono.
+
+Requiere [Android Studio](https://developer.android.com/studio), que incluye el SDK de Android, y JDK 21. El proyecto usa Android SDK 37.2. Las carpetas del SDK de los ejemplos son las que Android Studio usa por defecto. El último comando instala la app en un teléfono conectado por USB con la depuración USB activada.
+
+### macOS
 
 ```bash
+export ANDROID_HOME="$HOME/Library/Android/sdk"
 cd android
 ./gradlew testDebugUnitTest assembleDebug
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+"$ANDROID_HOME/platform-tools/adb" install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-`lector.swift` lee la pesa desde un Mac. Toma la MAC y la clave de `config.json`, un archivo que Git ignora:
+### Linux
+
+```bash
+export ANDROID_HOME="$HOME/Android/Sdk"
+cd android
+./gradlew testDebugUnitTest assembleDebug
+"$ANDROID_HOME/platform-tools/adb" install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+### Windows (PowerShell)
+
+```powershell
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+cd android
+.\gradlew.bat testDebugUnitTest assembleDebug
+& "$env:ANDROID_HOME\platform-tools\adb.exe" install -r app\build\outputs\apk\debug\app-debug.apk
+```
+
+### Lector de escritorio (macOS)
+
+`lector.swift` muestra las mediciones en la terminal de un Mac. Toma la MAC y la clave de `config.json`, un archivo que Git ignora:
 
 ```bash
 cp config.example.json config.json
@@ -69,12 +94,10 @@ La fuerza de cada zona es la mediana del cambio de sus ejercicios. Los umbrales 
 
 La app es un proyecto personal y no reemplaza una evaluación de salud.
 
-## Créditos
+## Licencia
 
-- Formato de las tramas Bluetooth y datos de prueba: [xiaomi-ble](https://github.com/Bluetooth-Devices/xiaomi-ble).
-- Conexión con la cuenta de Xiaomi: basada en [Xiaomi Cloud Tokens Extractor](https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor), licencia MIT.
-- Íconos: [Lucide](https://lucide.dev), licencia ISC.
-- Ícono: personaje del meme "My mooscles are getting bigger", con modificaciones. El personaje y la imagen original pertenecen a sus autores, y el proyecto no tiene relación con ellos.
-- Tipografías: Poppins y Montserrat, licencia SIL OFL 1.1.
+- **Código:** [MIT](LICENSE).
+- **Conexión con la cuenta de Xiaomi:** basada en [Xiaomi Cloud Tokens Extractor](https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor), licencia MIT.
+- **Meme:** el ícono y la pantalla de inicio usan el personaje de "My mooscles are getting bigger", con modificaciones. El personaje y la imagen original pertenecen a sus autores, y la licencia MIT de este proyecto no los cubre.
 
-Los textos de las licencias están en [`licencias/`](licencias/). El proyecto no está afiliado a Xiaomi.
+Los avisos de las demás bibliotecas y tipografías están en [`licencias/`](licencias/README.md). El proyecto no está afiliado a Xiaomi ni a los autores del meme.
