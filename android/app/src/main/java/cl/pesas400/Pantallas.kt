@@ -280,8 +280,8 @@ private fun PuntoDePartida(historial: List<Registro>, medidas: List<Medidas>, gi
         historial.isEmpty() -> "Tu punto de partida" to "Pésate con la app abierta. Al terminar te pediré las medidas."
         completas == null -> "Tu punto de partida" to "Faltan tus medidas: la cintura y al menos el brazo o el muslo."
         toca -> "Toca medirte de nuevo" to "Pasaron 4 semanas desde tus últimas medidas. Te las pediré cuando te peses."
-        else -> "Vas bien, falta tiempo" to "Ya tengo lo necesario. Sigue pesándote y entrenando. Te pediré las medidas de nuevo cuando te peses desde " +
-            "el ${momento(completas.fecha + INTERVALO_MEDIDAS).format(FORMATO_FECHA)}."
+        else -> "¡Mooscles en proceso!" to "Me falta tu segunda medición para saber cuánto ${if (meta == Meta.GANAR_MUSCULO) "creciste" else "cambiaste"}. " +
+            "Toca desde el ${momento(completas.fecha + INTERVALO_MEDIDAS).format(FORMATO_FECHA)}, cuando te peses."
     }
     Resumen(texto, meta) {
         Paso("Peso", if (historial.isEmpty()) Avance.SIN_DATO else Avance.LISTO, if (historial.isEmpty()) "Pendiente" else null)
